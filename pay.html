@@ -64,7 +64,7 @@ Payments are processed securely by PayPal. Card details never touch this website
 <script>
 // Deploy: set to the live API base (see README). No secrets here — client ID
 // is public and is fetched from the API at lookup time.
-const API_BASE = "https://voicegenlabs.com/ns-pay/api";
+const API_BASE = "https://pay.nahidsidenty.online/api";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money = (amt, cur) => (cur === "MYR" ? "RM " : cur + " ") +
   Number(amt).toLocaleString("en-MY", {minimumFractionDigits: 2, maximumFractionDigits: 2});
