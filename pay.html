@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NS Software — Pay Invoice</title>
+<meta name="description" content="Pay your NS Software invoice securely with PayPal or debit/credit card — in full or in parts — and get your receipt instantly.">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:#070b16;color:#eef2ff}
+.wrap{max-width:880px;margin:auto;padding:28px 18px 60px}
+nav{display:flex;justify-content:space-between;align-items:center;padding:6px 0 34px}
+.logo{font-weight:900;font-size:22px;color:#eef2ff;text-decoration:none}.logo span{color:#38bdf8}
+h1{font-size:clamp(34px,6vw,54px);line-height:1.02;margin:8px 0}h1 span{color:#38bdf8}
+.sub{color:#aab6d3;font-size:17px;max-width:660px;line-height:1.6}
+.card{background:linear-gradient(160deg,#101a30,#0b1222);border:1px solid #22345c;border-radius:22px;padding:24px;margin-top:24px;box-shadow:0 24px 60px #0008}
+.search{display:flex;gap:10px;flex-wrap:wrap}.search input{flex:1;min-width:220px}
+input{padding:16px;border-radius:14px;border:1px solid #2b4474;background:#070d1d;color:#fff;font-size:16px}
+button{border:0;border-radius:14px;padding:16px 22px;font-weight:800;cursor:pointer;font-size:16px}
+.primary{background:#38bdf8;color:#04111f}.primary:disabled{opacity:.5;cursor:not-allowed}
+.hint{color:#8fa0c4;font-size:14px;margin-top:12px;line-height:1.55}
+.err{color:#f87171;font-weight:700;margin-top:16px}
+.row{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid #1d2c4e}.row b{text-align:right}
+.pill{display:inline-block;padding:5px 11px;border-radius:999px;font-size:13px;font-weight:800}
+.pending{background:#f59e0b22;color:#fbbf24;border:1px solid #f59e0b}
+.partial{background:#38bdf822;color:#38bdf8;border:1px solid #38bdf8}
+.paid{background:#22c55e22;color:#4ade80;border:1px solid #22c55e}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0 6px}
+.stat{background:#0a1428;border:1px solid #22345c;border-radius:16px;padding:16px}
+.stat small{display:block;color:#8fa0c4;font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+.stat b{font-size:clamp(18px,3.4vw,26px)}
+.stat.balance{border-color:#38bdf8}.stat.balance b{color:#38bdf8}
+.bar{height:10px;background:#16233f;border-radius:999px;overflow:hidden;margin:14px 0 4px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#38bdf8,#22c55e);border-radius:999px;transition:width .5s}
+.paybox{margin-top:22px;background:#0a1428;border:1px solid #22345c;border-radius:18px;padding:20px}
+.paybox h3{margin:0 0 4px}
+.amtrow{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap;margin-top:14px}
+.amtrow .cur{display:flex;align-items:center;padding:0 4px 0 16px;font-weight:900;color:#38bdf8;background:#070d1d;border:1px solid #2b4474;border-right:0;border-radius:14px 0 0 14px}
+.amtrow input{flex:1;min-width:150px;border-radius:0 14px 14px 0;font-size:20px;font-weight:800}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{background:#16233f;color:#cfe0ff;border:1px solid #2b4474;padding:9px 14px;border-radius:999px;font-size:14px}
+.chip:hover{border-color:#38bdf8}
+#paypal-buttons{margin-top:16px;min-height:55px}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}
+th,td{text-align:left;padding:10px 6px;border-bottom:1px solid #1d2c4e;vertical-align:top}
+th{color:#8fa0c4;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+td.num,th.num{text-align:right}
+.receipt{background:#fff;color:#111;border-radius:18px;padding:26px;margin-top:20px}.receipt .row{border-color:#e5e7eb}
+@media(max-width:560px){.summary{grid-template-columns:1fr 1fr}.stat.balance{grid-column:1/-1}}
+@media print{body{background:#fff}.no-print{display:none!important}.receipt{box-shadow:none;margin:0}}
+</style></head><body><div class="wrap">
+<nav class="no-print"><a class="logo" href="/">NS <span>Software</span></a></nav>
+<section class="no-print"><p style="color:#38bdf8;font-weight:800;letter-spacing:.14em">CLIENT PAYMENT PORTAL</p>
+<h1>Pay your <span>invoice</span> securely.</h1>
+<p class="sub">Enter your invoice number to see your ongoing project, payment status and balance.
+Pay in full or in parts with PayPal or debit/credit card — every payment gets its own receipt instantly.</p></section>
+
+<div class="card no-print"><h2>Find your invoice</h2>
+<div class="search">
+<input id="inv" placeholder="Invoice number (e.g. INV-2026-0092-VIP)" autocomplete="off">
+<button class="primary" id="searchBtn" onclick="findInv()">Search invoice</button>
+</div>
+<div id="result"></div></div>
+<div id="receiptBox"></div>
+<p class="hint no-print" style="margin-top:24px">NS Software · nssoftware@nahidsidenty.online ·
+Payments are processed securely by PayPal. Card details never touch this website.</p>
+</div>
+<script>
+// Deploy: set to the live API base (see README). No secrets here — client ID
+// is public and is fetched from the API at lookup time.
+const API_BASE = "https://voicegenlabs.com/ns-pay/api";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = (amt, cur) => (cur === "MYR" ? "RM " : cur + " ") +
+  Number(amt).toLocaleString("en-MY", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const fmtDate = iso => iso ? new Date(iso).toLocaleString("en-MY",
+  {day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit"}) : "—";
+let current = null;      // {invoice, paypal_client_id, paypal_env}
+let sdkCurrency = null;  // currency the loaded PayPal SDK was built for
+let amtTimer = null;
+
+async function api(path, body) {
+  const r = await fetch(API_BASE + path, {method: "POST",
+    headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(d.error || ("HTTP " + r.status)); e.data = d; throw e; }
+  return d;
+}
+
+async function findInv() {
+  const invoice = document.getElementById('inv').value.trim();
+  const r = document.getElementById('result');
+  document.getElementById('receiptBox').innerHTML = "";
+  if (!invoice) { r.innerHTML = '<p class="err">Please enter your invoice number.</p>'; return; }
+  r.innerHTML = '<p class="hint">Searching…</p>';
+  try {
+    current = await api('/lookup.php', {invoice});
+    renderInvoice(current.invoice);
+  } catch (e) {
+    r.innerHTML = '<p class="err">' + (e.message.includes('too_many')
+      ? 'Too many attempts. Please wait a few minutes and try again.'
+      : 'Invoice not found. Please check the invoice number and try again.') + '</p>';
+  }
+}
+
+function statusPill(inv) {
+  if (inv.status === 'Paid') return '<span class="pill paid">Paid in Full</span>';
+  if (inv.status === 'Partially Paid') return '<span class="pill partial">Partially Paid</span>';
+  return '<span class="pill pending">Payment Pending</span>';
+}
+
+function renderInvoice(inv) {
+  const paidFull = inv.status === 'Paid';
+  const pct = Number(inv.amount) > 0
+    ? Math.min(100, Math.round(Number(inv.paid_total) / Number(inv.amount) * 100)) : 100;
+  const items = (inv.items || []).map(i =>
+    `<div class="row"><span>${esc(i.description)}</span><b>${money(i.amount, inv.currency)}</b></div>`).join("");
+  const history = (inv.payments || []).length ? `
+    <h3 style="margin:24px 0 0">Payment history</h3>
+    <table><tr><th>Date</th><th>Receipt</th><th>Transaction ID</th><th class="num">Amount</th><th class="num">Balance after</th></tr>
+    ${inv.payments.map(p => `<tr><td>${esc(fmtDate(p.paid_at))}</td><td>${esc(p.receipt_no)}</td>
+      <td>${esc(p.transaction_id)}</td><td class="num"><b>${money(p.amount, inv.currency)}</b></td>
+      <td class="num">${p.balance_after != null ? money(p.balance_after, inv.currency) : '—'}</td></tr>`).join("")}
+    </table>` : "";
+  document.getElementById('result').innerHTML = `<div style="margin-top:8px">
+    <div class="row"><span>Invoice</span><b>${esc(inv.number)}</b></div>
+    <div class="row"><span>Client</span><b>${esc(inv.client)}</b></div>
+    <div class="row"><span>Project</span><b>${esc(inv.project)}</b></div>
+    <div class="row"><span>Project status</span><b>${esc(inv.project_status)}</b></div>
+    ${items}
+    <div class="summary">
+      <div class="stat"><small>Invoice total</small><b>${money(inv.amount, inv.currency)}</b></div>
+      <div class="stat"><small>Paid so far</small><b>${money(inv.paid_total, inv.currency)}</b></div>
+      <div class="stat balance"><small>Remaining balance</small><b>${money(inv.balance, inv.currency)}</b></div>
+    </div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="row"><span>Payment status</span><b>${statusPill(inv)}</b></div>
+    ${paidFull
+      ? '<p class="hint">This invoice is paid in full. Thank you! Your final receipt is below and was also emailed to you.</p>'
+      : `<div class="paybox"><h3>Make a payment</h3>
+         <p class="hint" style="margin-top:0">Pay the full balance or any part of it — the rest stays on the invoice until you clear it.</p>
+         <div class="amtrow"><span class="cur">${inv.currency === 'MYR' ? 'RM' : esc(inv.currency)}</span>
+           <input id="payAmt" type="number" inputmode="decimal" min="1" max="${esc(inv.balance)}" step="0.01"
+                  value="${esc(inv.balance)}" oninput="amtChanged()"></div>
+         <div class="chips">
+           <button class="chip" onclick="setAmt(${Number(inv.balance)})">Full balance ${money(inv.balance, inv.currency)}</button>
+           ${Number(inv.balance) > 1000 ? `<button class="chip" onclick="setAmt(1000)">${money(1000, inv.currency)}</button>` : ''}
+           ${Number(inv.balance) > 500 ? `<button class="chip" onclick="setAmt(${Math.round(Number(inv.balance) / 2 * 100) / 100})">Half</button>` : ''}
+         </div>
+         <p class="err" id="amtErr" style="display:none"></p>
+         <div id="paypal-buttons"></div>
+         <p class="hint">Pay with your PayPal account or a debit/credit card. You will get your receipt here and by email right after payment.</p></div>`}
+    ${history}
+  </div>`;
+  if ((inv.payments || []).length) showReceipt(inv);
+  if (!paidFull) loadButtons(inv);
+}
+
+function chosenAmount(inv) {
+  const v = parseFloat(document.getElementById('payAmt').value);
+  if (!isFinite(v)) return null;
+  const cents = Math.round(v * 100);
+  if (cents < 100 || cents > Math.round(Number(inv.balance) * 100)) return null;
+  return (cents / 100).toFixed(2);
+}
+function setAmt(v) { document.getElementById('payAmt').value = Number(v).toFixed(2); amtChanged(true); }
+function amtChanged(now) {
+  clearTimeout(amtTimer);
+  amtTimer = setTimeout(() => loadButtons(current.invoice), now ? 0 : 600);
+}
+
+function loadButtons(inv) {
+  const box = document.getElementById('paypal-buttons');
+  const err = document.getElementById('amtErr');
+  if (!box) return;
+  const amt = chosenAmount(inv);
+  if (!amt) {
+    box.innerHTML = "";
+    err.style.display = 'block';
+    err.textContent = 'Enter an amount between ' + money(1, inv.currency) +
+      ' and the remaining balance ' + money(inv.balance, inv.currency) + '.';
+    return;
+  }
+  err.style.display = 'none';
+  const render = () => {
+    box.innerHTML = "";
+    const opts = {
+      createOrder: async () => (await api('/create-order.php',
+        {invoice: inv.number, amount: chosenAmount(inv)})).order_id,
+      onApprove: async data => {
+        box.innerHTML = '<p class="hint">Confirming payment…</p>';
+        try {
+          const d = await api('/capture.php', {invoice: inv.number, order_id: data.orderID});
+          current.invoice = d.invoice;
+          renderInvoice(d.invoice);
+          document.getElementById('receiptBox').scrollIntoView({behavior: 'smooth'});
+        } catch (e) {
+          box.innerHTML = '<p class="err">Payment could not be confirmed yet. If money left your account, do not pay again — contact nssoftware@nahidsidenty.online.</p>';
+        }
+      },
+      onError: () => { box.innerHTML =
+        '<p class="err">Payment window failed to open. Please try again.</p>'; }
+    };
+    // PayPal button always; card (guest checkout) button when PayPal offers it.
+    paypal.Buttons({...opts, fundingSource: paypal.FUNDING.PAYPAL}).render(box);
+    const card = paypal.Buttons({...opts, fundingSource: paypal.FUNDING.CARD});
+    if (card.isEligible()) { const d = document.createElement('div'); box.appendChild(d); card.render(d); }
+  };
+  if (window.paypal && sdkCurrency === inv.currency) return render();
+  if (window.paypal && sdkCurrency !== inv.currency) { location.reload(); return; }
+  const s = document.createElement('script');
+  s.src = 'https://www.paypal.com/sdk/js?client-id=' + encodeURIComponent(current.paypal_client_id)
+        + '&currency=' + encodeURIComponent(inv.currency) + '&components=buttons&enable-funding=card';
+  s.onload = () => { sdkCurrency = inv.currency; render(); };
+  s.onerror = () => { box.innerHTML =
+    '<p class="err">Could not load PayPal. Check your connection and refresh.</p>'; };
+  document.head.appendChild(s);
+}
+
+function showReceipt(inv) {
+  const r = inv.receipt || (inv.payments || []).slice(-1)[0] || {};
+  const fully = inv.status === 'Paid';
+  document.getElementById('receiptBox').innerHTML = `
+  <div class="receipt"><h2 style="margin:0">NS Software — Payment Receipt</h2>
+  <p style="color:#555">nahidsidenty.online · nssoftware@nahidsidenty.online</p>
+  <div class="row"><span>Receipt No</span><b>${esc(r.receipt_no)}</b></div>
+  <div class="row"><span>Invoice</span><b>${esc(inv.number)}</b></div>
+  <div class="row"><span>Client</span><b>${esc(inv.client)}</b></div>
+  <div class="row"><span>Project</span><b>${esc(inv.project)}</b></div>
+  <div class="row"><span>Amount paid (this payment)</span><b>${money(r.amount, inv.currency)}</b></div>
+  <div class="row"><span>Total paid so far</span><b>${money(inv.paid_total, inv.currency)} of ${money(inv.amount, inv.currency)}</b></div>
+  <div class="row"><span>Remaining balance</span><b>${money(inv.balance, inv.currency)}</b></div>
+  <div class="row"><span>Payment method</span><b>${esc(r.method || 'PayPal')}</b></div>
+  <div class="row"><span>Transaction ID</span><b>${esc(r.transaction_id)}</b></div>
+  <div class="row"><span>Paid at</span><b>${esc(fmtDate(r.paid_at))}</b></div>
+  <div class="row"><span>Status</span><b style="color:${fully ? '#16a34a' : '#0284c7'}">${fully ? 'PAID IN FULL' : 'PARTIALLY PAID'}</b></div>
+  <button class="primary no-print" style="margin-top:18px" onclick="window.print()">Print / Save as PDF</button></div>`;
+}
+document.getElementById('inv').addEventListener('keydown', e => { if (e.key === 'Enter') findInv(); });
+// Deep link: pay.html?invoice=INV-... pre-fills and searches.
+const pre = new URLSearchParams(location.search).get('invoice');
+if (pre) { document.getElementById('inv').value = pre; findInv(); }
+</script></body></html>
